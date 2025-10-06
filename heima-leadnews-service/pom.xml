@@ -10,6 +10,7 @@
     <packaging>pom</packaging>
     <modules>
         <module>heima-leadnews-user</module>
+        <module>heima-leadnews-article</module>
     </modules>
     <modelVersion>4.0.0</modelVersion>
 
@@ -30,6 +31,7 @@
             <groupId>com.heima</groupId>
             <artifactId>heima-leadnews-common</artifactId>
         </dependency>
+
         <dependency>
             <groupId>com.heima</groupId>
             <artifactId>heima-leadnews-feign-api</artifactId>

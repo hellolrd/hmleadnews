@@ -17,6 +17,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
+
+
+//判断是否登录
 @Component
 @Slf4j
 public class AuthorizeFilter implements Ordered, GlobalFilter {
