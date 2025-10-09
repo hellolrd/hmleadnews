@@ -48,6 +48,14 @@ public class AuthorizeFilter implements Ordered, GlobalFilter {
                 response.setStatusCode(HttpStatus.UNAUTHORIZED);
                 return response.setComplete();
             }
+            Object userId = claimsBody.get("id");
+            ServerHttpRequest serverHttpRequest=request.mutate().headers(httpHeaders -> {
+                httpHeaders.add("userId", String.valueOf(userId));
+            }).build();
+
+            exchange.mutate().request(serverHttpRequest);
+
+
 
         } catch (Exception e) {
             e.printStackTrace();
