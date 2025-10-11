@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.heima.wemedia.mapper.WmNewsMapper">
+
+    <!--
+        分页 + 条件查询当前登录用户的文章列表
+        对应逻辑：
+        1. 按 user_id 精确匹配
+        2. 可选按 status、channelId、发布时间范围、关键字过滤
+        3. 按 created_time 倒序排序
+    -->
+
+    <select id="findPage" resultType="com.heima.model.wemedia.pojos.WmNews">
+        select * from wm_news
+         where user_id= #{userId}
+        <if test="dto.status!=null">
+        and status= #{dto.status}
+        </if>
+        <if test="dto.channelId!=null">
+        and channel_id=#{dto.channelId}
+        </if>
+        <if test="dto.beginPubDate != null and dto.endPubDate != null">
+            and publish_time between #{dto.beginPubDate} and #{dto.endPubDate}
+        </if>
+
+        <if test="dto.keyword != null and dto.keyword != ''">
+            AND title LIKE concat('%',#{dto.keyword},'%')
+        </if>
+        order by created_time desc
+
+
+
+    </select>
+
+
+</mapper>

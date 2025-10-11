@@ -15,6 +15,7 @@ public class WmTokenInterceptor implements HandlerInterceptor {
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         String userId = request.getHeader("userId");
         WmUser wmUser = new WmUser();
+        if (userId != null)
         wmUser.setId(Integer.valueOf(userId));
         WM_USER_THREAD_LOCAL.set(wmUser);
         return true;
