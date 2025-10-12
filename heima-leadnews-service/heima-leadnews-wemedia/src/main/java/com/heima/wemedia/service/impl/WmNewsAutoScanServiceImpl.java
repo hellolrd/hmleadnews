@@ -1,0 +1,175 @@
+package com.heima.wemedia.service.impl;
+
+import com.alibaba.fastjson.JSONArray;
+import com.heima.apis.article.IArticleClient;
+
+import com.heima.file.service.FileStorageService;
+import com.heima.model.article.dtos.ArticleDto;
+import com.heima.model.common.dtos.ResponseResult;
+import com.heima.model.wemedia.pojos.WmChannel;
+import com.heima.model.wemedia.pojos.WmNews;
+import com.heima.model.wemedia.pojos.WmUser;
+import com.heima.wemedia.mapper.WmChannelMapper;
+import com.heima.wemedia.mapper.WmNewsMapper;
+import com.heima.wemedia.mapper.WmUserMapper;
+import com.heima.wemedia.service.WmNewsAutoScanService;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.*;
+import java.util.stream.Collectors;
+
+
+@Service
+@Slf4j
+@Transactional
+public class WmNewsAutoScanServiceImpl implements WmNewsAutoScanService {
+
+    @Autowired
+    private WmNewsMapper wmNewsMapper;
+
+    /**
+     * 自媒体文章审核
+     *
+     * @param id 自媒体文章id
+     */
+    @Override
+    public void autoScanWmNews(Integer id) {
+        //1.查询自媒体文章
+        WmNews wmNews = wmNewsMapper.selectById(id);
+        if (wmNews == null) {
+            throw new RuntimeException("WmNewsAutoScanServiceImpl-文章不存在");
+        }
+        //2. 提取文章内容
+        Map<String,Object> textAndImages = handleTextAndImages(wmNews);
+        //3. 内容过滤
+        if(textAndImages.get("text") != null){
+            boolean isTestScan=handleTextScan((String) textAndImages.get("content"),wmNews);
+            if(!isTestScan){
+                return;
+            }
+        }
+        //4 图片过滤
+        if(textAndImages.get("image") != null){
+            boolean isTestScan=handleImageScan((String) textAndImages.get("content"),wmNews);
+            if(!isTestScan){
+                return;
+            }
+        }
+
+        //5审核通过，保存文章
+        ResponseResult responseResult=saveAppArticle(wmNews);
+        if(!responseResult.getCode().equals(200)){
+            throw new RuntimeException("WmNewsAutoScanServiceImpl-文章审核，保存app端相关文章数据失败");
+        }
+        //回填article_id
+        wmNews.setArticleId((Long) responseResult.getData());
+        updateWmNews(wmNews,(short) 9,"审核成功");
+
+
+    }
+    private void updateWmNews(WmNews wmNews, short status, String reason) {
+        wmNews.setStatus(status);
+        wmNews.setReason(reason);
+        wmNewsMapper.updateById(wmNews);
+    }
+
+
+    //feign调用文章保存
+    @Autowired
+    private WmUserMapper wmUserMapper;
+    @Autowired
+    private IArticleClient articleClient;
+    @Autowired
+    private FileStorageService fileStorageService;
+    @Autowired
+    private WmChannelMapper wmChannelMapper;
+
+    private ResponseResult saveAppArticle(WmNews wmNews) {
+        ArticleDto dto = new ArticleDto();
+        //属性的拷贝
+        BeanUtils.copyProperties(wmNews,dto);
+        //文章的布局
+        dto.setLayout(wmNews.getType());
+        //频道
+        WmChannel wmChannel = wmChannelMapper.selectById(wmNews.getChannelId());
+        if(wmChannel != null){
+            dto.setChannelName(wmChannel.getName());
+        }
+
+        //作者
+        dto.setAuthorId(wmNews.getUserId().longValue());
+        WmUser wmUser = wmUserMapper.selectById(wmNews.getUserId());
+        if(wmUser != null){
+            dto.setAuthorName(wmUser.getName());
+        }
+
+        //设置文章id
+        if(wmNews.getArticleId() != null){
+            dto.setId(wmNews.getArticleId());
+        }
+        dto.setCreatedTime(new Date());
+
+        ResponseResult responseResult = articleClient.saveArticle(dto);
+
+        return responseResult;
+    }
+
+    private boolean handleImageScan(String content, WmNews wmNews) {
+        return true;
+    }
+
+    private boolean handleTextScan(String content, WmNews wmNews) {
+        if(StringUtils.isBlank(content)){
+            return true;
+        }
+        if(content.contains("毒")){
+            return false;
+        }
+            return true;
+
+    }
+
+
+    //自媒体文章提取
+    private Map<String, Object> handleTextAndImages(WmNews wmNews) {
+        //存储文本
+        StringBuilder stringBuilder = new StringBuilder();
+        //存储图片
+        List<String> images = new ArrayList<>();
+
+
+        //从自媒体内容提取文章和图片
+        String content = wmNews.getContent();
+
+        if(StringUtils.isNotEmpty(content)) {
+            List<Map> maps = JSONArray.parseArray(content,Map.class);
+            for(Map map : maps) {
+                if(map.get("type").equals("text")) {
+                     stringBuilder.append(map.get("value").toString());
+                }
+                if(map.get("type").equals("image")) {
+                    images.add(map.get("value").toString());
+                }
+            }
+        }
+
+        String imagesUrl=wmNews.getImages();
+        if(StringUtils.isNotEmpty(imagesUrl)) {
+            String[] split=StringUtils.split(imagesUrl,",");
+            images.addAll(Arrays.asList(split));
+        }
+        Map<String,Object> map = new HashMap<>();
+        map.put("images",images);
+        map.put("text",stringBuilder.toString());
+        return map;
+    }
+
+
+}
+
+
