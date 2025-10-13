@@ -2,7 +2,7 @@ package com.heima.article.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 
-import com.heima.model.article.pojos.WmSensitive;
+import com.heima.model.wemedia.pojos.WmSensitive;
 import org.apache.ibatis.annotations.Mapper;
 
 
