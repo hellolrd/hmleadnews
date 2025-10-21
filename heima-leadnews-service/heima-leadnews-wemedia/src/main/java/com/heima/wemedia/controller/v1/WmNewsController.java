@@ -26,4 +26,9 @@ public class WmNewsController {
         return wmNewsService.submitNews(dto);
     }
 
+    @PostMapping("/down_or_up")
+    public ResponseResult downOrUp(WmNewsDto dto){
+      return wmNewsService.downOrUp(dto);
+    }
+
 }

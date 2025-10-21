@@ -11,4 +11,7 @@ spring:
 server:
   tomcat:
     uri-encoding: utf-8
+logging:
+  level:
+    root: info         # 根日志级别
 
