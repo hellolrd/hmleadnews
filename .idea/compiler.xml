@@ -18,6 +18,7 @@
         <module name="kafka-demo" />
         <module name="heima-leadnews-admin" />
         <module name="heima-leadnews-admin-gateway" />
+        <module name="xxljob-demo" />
         <module name="tess4j" />
         <module name="es-init" />
         <module name="heima-leadnews-schedule" />
@@ -65,6 +66,7 @@
       <module name="minio-demo" options="-parameters" />
       <module name="mongo-demo" options="-parameters" />
       <module name="tess4j" options="-parameters" />
+      <module name="xxljob-demo" options="-parameters" />
     </option>
   </component>
 </project>

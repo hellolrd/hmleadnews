@@ -1,3 +1,4 @@
 org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
   com.heima.common.exception.ExceptionCatch,\
-  com.heima.common.redis.CacheService
+  com.heima.common.redis.CacheService,\
+  com/heima/common/jackson/InitJacksonConfig
